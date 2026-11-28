@@ -6,6 +6,7 @@ import polars as pl
 # tests/ から pytest を実行する際、sys.path にプロジェクトルートを追加します
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+import lib.streamlit_utils as streamlit_utils
 from lib.streamlit_utils import (
     _try_read_csv,
     load_csv_files,
@@ -34,26 +35,28 @@ def test_try_read_csv_shiftjis(tmp_path, monkeypatch):
     assert "名前" in df.columns
 
 
-def test_load_csv_files_nonexistent(tmp_path):
-    dirp = tmp_path / "noexist"
-    csvs, dfs = load_csv_files(str(dirp))
+def test_load_csv_files_nonexistent(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        streamlit_utils, "CSV_DATA_DIRECTORY", str(tmp_path / "noexist")
+    )
+    csvs, dfs = load_csv_files()
     assert csvs == []
     assert dfs == []
 
 
-def test_load_csv_files_with_files(tmp_path):
+def test_load_csv_files_with_files(tmp_path, monkeypatch):
     dirp = tmp_path
     f1 = dirp / "1.csv"
     f1.write_text("A,B\n1,2\n", encoding="utf-8")
     f2 = dirp / "bad.csv"
     f2.write_bytes(b"\xff\xff")
-    csvs, dfs = load_csv_files(str(dirp))
+    monkeypatch.setattr(streamlit_utils, "CSV_DATA_DIRECTORY", str(dirp))
+    csvs, dfs = load_csv_files()
     assert len(csvs) == 2
     assert len(dfs) == 2
-    names = [os.path.basename(p) for p in csvs]
-    assert "1.csv" in names and "bad.csv" in names
-    idx1 = names.index("1.csv")
-    idx2 = names.index("bad.csv")
+    assert "1.csv" in csvs and "bad.csv" in csvs
+    idx1 = csvs.index("1.csv")
+    idx2 = csvs.index("bad.csv")
     assert dfs[idx1].height == 1
     assert dfs[idx2].is_empty()
 

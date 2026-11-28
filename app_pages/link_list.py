@@ -2,7 +2,11 @@ import os
 
 import streamlit as st
 
-from lib.streamlit_utils import load_csv_files, open_urls
+from lib.streamlit_utils import (
+    CSV_DATA_DIRECTORY,
+    load_csv_files,
+    open_urls,
+)
 
 
 def create_link_button(row):
@@ -31,21 +35,20 @@ def create_link_button(row):
 
 
 def main():
-    path = os.path.join(os.getcwd(), "user_data")
     # user_data フォルダが無ければ作成しておく（編集/アップロード時に必要）
     try:
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(CSV_DATA_DIRECTORY, exist_ok=True)
     except OSError as e:
         st.warning(f"user_data ディレクトリの作成に失敗しました: {e}")
-    csv_files, dfs = load_csv_files(path)
+    csv_names, dfs = load_csv_files()
 
-    if not csv_files:
+    if not csv_names:
         st.warning(
             "CSVファイルが見つかりませんでした。編集ページで新規作成やアップロードが可能です。"
         )
         return
 
-    sidebar_options = [os.path.basename(p) for p in csv_files]
+    sidebar_options = csv_names
     selected = st.sidebar.radio("表示するファイルを選択", sidebar_options)
 
     idx = sidebar_options.index(selected)

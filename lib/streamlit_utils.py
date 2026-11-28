@@ -1,4 +1,3 @@
-import glob
 import os
 import tempfile
 import webbrowser
@@ -6,6 +5,8 @@ from typing import List, Optional, Tuple
 
 import polars as pl
 from polars.exceptions import ComputeError
+
+CSV_DATA_DIRECTORY = os.path.join(os.getcwd(), "user_data")
 
 
 def _try_read_csv(path: str) -> Optional[pl.DataFrame]:
@@ -32,15 +33,12 @@ def _try_read_csv(path: str) -> Optional[pl.DataFrame]:
     return None
 
 
-def load_csv_files(path: str) -> Tuple[List[str], List[pl.DataFrame]]:
-    """指定フォルダ内のCSVファイル一覧とデータフレームリストを返す。
-
-    Args:
-        path: CSVファイルを探すディレクトリパス。
+def load_csv_files() -> Tuple[List[str], List[pl.DataFrame]]:
+    """user_dataフォルダ内のCSVファイル名とデータフレームを返す。
 
     Returns:
         tuple[list[str], list[pl.DataFrame]]:
-            - list[str]: CSVファイルの絶対パスのリスト
+            - list[str]: CSVファイル名のリスト
             - list[pl.DataFrame]: 読み込んだDataFrameのリスト。読み込みに失敗した
               ファイルは空のDataFrameとなる
 
@@ -50,15 +48,19 @@ def load_csv_files(path: str) -> Tuple[List[str], List[pl.DataFrame]]:
         CSVファイルの読み込みは複数のエンコーディングを試みる。
         全て失敗した場合は空のDataFrameをリストに追加する。
     """
-    if not os.path.isdir(path):
+    if not os.path.isdir(CSV_DATA_DIRECTORY):
         return [], []
 
-    csv_files = sorted(glob.glob(os.path.join(path, "*.csv")))
+    csv_names = sorted(
+        entry.name
+        for entry in os.scandir(CSV_DATA_DIRECTORY)
+        if entry.is_file() and entry.name.lower().endswith(".csv")
+    )
     dataframes: List[pl.DataFrame] = []
-    for csv_file in csv_files:
-        df = _try_read_csv(csv_file)
+    for csv_name in csv_names:
+        df = _try_read_csv(os.path.join(CSV_DATA_DIRECTORY, csv_name))
         dataframes.append(df if df is not None else pl.DataFrame())
-    return csv_files, dataframes
+    return csv_names, dataframes
 
 
 def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:
