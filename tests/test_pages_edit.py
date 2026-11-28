@@ -87,7 +87,7 @@ def test_handle_upload_mode_success(monkeypatch):
 
 def test_handle_edit_mode_save_success(monkeypatch):
     def fake_load():
-        return ["test.csv"], [pl.DataFrame({"NAME": ["n"], "URL": ["u"]})]
+        return {"test.csv": pl.DataFrame({"NAME": ["n"], "URL": ["u"]})}
 
     monkeypatch.setattr(edit_page, "load_csv_files", fake_load)
     monkeypatch.setattr(edit_page.st, "subheader", MagicMock())

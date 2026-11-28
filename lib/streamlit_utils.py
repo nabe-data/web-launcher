@@ -1,7 +1,7 @@
 import os
 import tempfile
 import webbrowser
-from typing import List, Optional, Tuple
+from typing import List, Tuple
 
 import polars as pl
 from polars.exceptions import ComputeError
@@ -9,15 +9,15 @@ from polars.exceptions import ComputeError
 CSV_DATA_DIRECTORY = os.path.join(os.getcwd(), "user_data")
 
 
-def _try_read_csv(path: str) -> Optional[pl.DataFrame]:
+def _try_read_csv(path: str) -> pl.DataFrame:
     """CSVファイルを複数のエンコーディングで読み込みを試みます。
 
     Args:
         path: CSVファイルのパス
 
     Returns:
-        polars.DataFrame: 読み込みに成功した場合はDataFrame
-        None: 全てのエンコーディングで読み込みに失敗した場合
+        polars.DataFrame: 読み込んだDataFrame。全てのエンコーディングで
+            読み込みに失敗した場合は空のDataFrame。
 
     Note:
         以下のエンコーディングを順に試みます:
@@ -30,37 +30,34 @@ def _try_read_csv(path: str) -> Optional[pl.DataFrame]:
             return pl.read_csv(path, encoding=enc)
         except (UnicodeDecodeError, ComputeError, Exception):
             continue
-    return None
+    return pl.DataFrame()
 
 
-def load_csv_files() -> Tuple[List[str], List[pl.DataFrame]]:
-    """user_dataフォルダ内のCSVファイル名とデータフレームを返す。
+def load_csv_files() -> dict[str, pl.DataFrame]:
+    """user_dataフォルダ内のCSVファイル名とデータフレームの対応を返す。
 
     Returns:
-        tuple[list[str], list[pl.DataFrame]]:
-            - list[str]: CSVファイル名のリスト
-            - list[pl.DataFrame]: 読み込んだDataFrameのリスト。読み込みに失敗した
-              ファイルは空のDataFrameとなる
+        dict[str, pl.DataFrame]: CSVファイル名をキー、DataFrameを値とする辞書。
+            読み込みに失敗したファイルの値は空のDataFrameとなる。
 
     Note:
-        ディレクトリが存在しない場合、空のリストを返す。
+        ディレクトリが存在しない場合、空の辞書を返す。
 
         CSVファイルの読み込みは複数のエンコーディングを試みる。
-        全て失敗した場合は空のDataFrameをリストに追加する。
+        全て失敗した場合もファイル名をキーとして空のDataFrameを返す。
     """
     if not os.path.isdir(CSV_DATA_DIRECTORY):
-        return [], []
+        return {}
 
     csv_names = sorted(
         entry.name
         for entry in os.scandir(CSV_DATA_DIRECTORY)
         if entry.is_file() and entry.name.lower().endswith(".csv")
     )
-    dataframes: List[pl.DataFrame] = []
-    for csv_name in csv_names:
-        df = _try_read_csv(os.path.join(CSV_DATA_DIRECTORY, csv_name))
-        dataframes.append(df if df is not None else pl.DataFrame())
-    return csv_names, dataframes
+    return {
+        csv_name: _try_read_csv(os.path.join(CSV_DATA_DIRECTORY, csv_name))
+        for csv_name in csv_names
+    }
 
 
 def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:

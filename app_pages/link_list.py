@@ -40,19 +40,18 @@ def main():
         os.makedirs(CSV_DATA_DIRECTORY, exist_ok=True)
     except OSError as e:
         st.warning(f"user_data ディレクトリの作成に失敗しました: {e}")
-    csv_names, dfs = load_csv_files()
+    csv_data = load_csv_files()
 
-    if not csv_names:
+    if not csv_data:
         st.warning(
             "CSVファイルが見つかりませんでした。編集ページで新規作成やアップロードが可能です。"
         )
         return
 
-    sidebar_options = csv_names
+    sidebar_options = list(csv_data)
     selected = st.sidebar.radio("表示するファイルを選択", sidebar_options)
 
-    idx = sidebar_options.index(selected)
-    df = dfs[idx]
+    df = csv_data[selected]
     st.header(selected)
 
     if "URL" not in df.columns:

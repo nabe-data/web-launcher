@@ -39,9 +39,7 @@ def test_load_csv_files_nonexistent(tmp_path, monkeypatch):
     monkeypatch.setattr(
         streamlit_utils, "CSV_DATA_DIRECTORY", str(tmp_path / "noexist")
     )
-    csvs, dfs = load_csv_files()
-    assert csvs == []
-    assert dfs == []
+    assert load_csv_files() == {}
 
 
 def test_load_csv_files_with_files(tmp_path, monkeypatch):
@@ -51,14 +49,10 @@ def test_load_csv_files_with_files(tmp_path, monkeypatch):
     f2 = dirp / "bad.csv"
     f2.write_bytes(b"\xff\xff")
     monkeypatch.setattr(streamlit_utils, "CSV_DATA_DIRECTORY", str(dirp))
-    csvs, dfs = load_csv_files()
-    assert len(csvs) == 2
-    assert len(dfs) == 2
-    assert "1.csv" in csvs and "bad.csv" in csvs
-    idx1 = csvs.index("1.csv")
-    idx2 = csvs.index("bad.csv")
-    assert dfs[idx1].height == 1
-    assert dfs[idx2].is_empty()
+    csv_data = load_csv_files()
+    assert list(csv_data) == ["1.csv", "bad.csv"]
+    assert csv_data["1.csv"].height == 1
+    assert csv_data["bad.csv"].is_empty()
 
 
 def test_save_dataframe(tmp_path):

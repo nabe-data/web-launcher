@@ -19,14 +19,14 @@ def handle_edit_mode() -> None:
         - 保存失敗時はエラーメッセージを表示
         - CSVファイルが無い場合は警告メッセージを表示
     """
-    csv_names, dfs = load_csv_files()
+    csv_data = load_csv_files()
 
-    if not csv_names:
+    if not csv_data:
         st.warning(
             "CSVファイルが見つかりませんでした。サイドバーから新規作成やアップロードが可能です。"
         )
 
-    for csv_name, df in zip(csv_names, dfs):
+    for csv_name, df in csv_data.items():
         csv_file = os.path.join(CSV_DATA_DIRECTORY, csv_name)
         st.subheader(csv_name)
 
