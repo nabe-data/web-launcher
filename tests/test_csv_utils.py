@@ -46,34 +46,35 @@ def test_load_csv_files_with_files(tmp_path, monkeypatch):
     assert csv_data["bad.csv"].is_empty()
 
 
-def test_save_dataframe(tmp_path):
+def test_save_dataframe(tmp_path, monkeypatch):
     df = pl.DataFrame({"a": [1, 2]})
-    out = tmp_path / "sub" / "out.csv"
-    ok, msg = save_dataframe(df, str(out))
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path))
+    ok, msg = save_dataframe(df, "out.csv")
     assert ok is True
     assert isinstance(msg, str) and msg
+    out = tmp_path / "out.csv"
     assert out.exists()
-    df2 = pl.read_csv(out)
+    df2 = pl.read_csv(str(out))
     assert list(df2.columns) == ["a"]
     assert df2.height == 2
 
 
 def test_save_dataframe_fail(tmp_path, monkeypatch):
     df = pl.DataFrame({"a": [1]})
-    out = tmp_path / "out.csv"
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path))
 
     def fake_write_csv(self, path):
         raise RuntimeError("write fail")
 
     monkeypatch.setattr(pl.DataFrame, "write_csv", fake_write_csv)
-    ok, msg = save_dataframe(df, str(out))
+    ok, msg = save_dataframe(df, "out.csv")
     assert ok is False
     assert "保存に失敗しました" in msg
 
 
 def test_save_dataframe_cleanup_fail(tmp_path, monkeypatch):
     df = pl.DataFrame({"a": [1]})
-    out = tmp_path / "out.csv"
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path))
 
     def fake_remove(path):
         raise RuntimeError("remove fail")
@@ -85,5 +86,5 @@ def test_save_dataframe_cleanup_fail(tmp_path, monkeypatch):
 
     monkeypatch.setattr(os, "replace", fake_replace)
 
-    ok, msg = save_dataframe(df, str(out))
+    ok, msg = save_dataframe(df, "out.csv")
     assert ok is False

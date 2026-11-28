@@ -35,8 +35,9 @@ def load_csv_files() -> dict[str, pl.DataFrame]:
     }
 
 
-def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:
-    """DataFrameをCSVとして保存し、成功状態とメッセージを返す。"""
+def save_dataframe(df: pl.DataFrame, csv_name: str) -> Tuple[bool, str]:
+    """DataFrameをuser_data内のCSVとして保存し、成功状態とメッセージを返す。"""
+    csv_file = os.path.join(CSV_DATA_DIRECTORY, csv_name)
     tmp_path = None
     dirpath = os.path.dirname(csv_file)
     try:

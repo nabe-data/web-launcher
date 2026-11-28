@@ -18,7 +18,6 @@ def handle_edit_mode() -> None:
         )
 
     for csv_name, df in csv_data.items():
-        csv_file = os.path.join(CSV_DATA_DIRECTORY, csv_name)
         st.subheader(csv_name)
 
         if "NAME" not in df.columns:
@@ -37,7 +36,7 @@ def handle_edit_mode() -> None:
 
         if st.button("保存する", key=f"save_{csv_name}"):
             # PyrightがPolarsとPandasを誤認するため、型チェックを抑制
-            success, msg = save_dataframe(edit_df, csv_file)  # type: ignore
+            success, msg = save_dataframe(edit_df, csv_name)  # type: ignore
             if success:
                 # 保存完了メッセージをセッションに入れてからリロードする
                 # （リロード後にトースト表示）
@@ -57,13 +56,12 @@ def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
         container.error("ファイル名を入力してください。")
         return
 
-    save_path = os.path.join(CSV_DATA_DIRECTORY, new_name)
-    if os.path.exists(save_path):
+    if os.path.exists(os.path.join(CSV_DATA_DIRECTORY, new_name)):
         container.error("同名ファイルが既に存在します。")
         return
 
     new_df = pl.DataFrame(schema={"NAME": pl.Utf8, "URL": pl.Utf8})
-    success, msg = save_dataframe(new_df, save_path)
+    success, msg = save_dataframe(new_df, new_name)
     if success:
         st.session_state["save_toast"] = "新しいCSVファイルを追加しました"
         st.rerun()
@@ -81,8 +79,7 @@ def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
 
     try:
         new_df = pl.read_csv(uploaded)
-        save_path = os.path.join(CSV_DATA_DIRECTORY, uploaded.name)
-        success, msg = save_dataframe(new_df, save_path)
+        success, msg = save_dataframe(new_df, uploaded.name)
         if success:
             st.session_state["save_toast"] = "CSVファイルをアップロードしました"
             st.rerun()
