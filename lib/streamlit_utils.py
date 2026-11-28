@@ -10,20 +10,7 @@ CSV_DATA_DIRECTORY = os.path.join(os.getcwd(), "user_data")
 
 
 def _try_read_csv(path: str) -> pl.DataFrame:
-    """CSVファイルを複数のエンコーディングで読み込みを試みます。
-
-    Args:
-        path: CSVファイルのパス
-
-    Returns:
-        polars.DataFrame: 読み込んだDataFrame。全てのエンコーディングで
-            読み込みに失敗した場合は空のDataFrame。
-
-    Note:
-        以下のエンコーディングを順に試みます:
-        - utf-8
-        - shift_jis
-    """
+    """UTF-8またはShift_JISでCSVを読み込む。失敗時は空のDataFrameを返す。"""
     encodings = ("utf-8", "shift_jis")
     for enc in encodings:
         try:
@@ -34,18 +21,7 @@ def _try_read_csv(path: str) -> pl.DataFrame:
 
 
 def load_csv_files() -> dict[str, pl.DataFrame]:
-    """user_dataフォルダ内のCSVファイル名とデータフレームの対応を返す。
-
-    Returns:
-        dict[str, pl.DataFrame]: CSVファイル名をキー、DataFrameを値とする辞書。
-            読み込みに失敗したファイルの値は空のDataFrameとなる。
-
-    Note:
-        ディレクトリが存在しない場合、空の辞書を返す。
-
-        CSVファイルの読み込みは複数のエンコーディングを試みる。
-        全て失敗した場合もファイル名をキーとして空のDataFrameを返す。
-    """
+    """user_data内のCSVをファイル名をキーにした辞書として返す。"""
     if not os.path.isdir(CSV_DATA_DIRECTORY):
         return {}
 
@@ -61,25 +37,7 @@ def load_csv_files() -> dict[str, pl.DataFrame]:
 
 
 def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:
-    """DataFrame を csv_file に保存し、成功状態とメッセージを返す。
-
-    ディレクトリを作成し、一時ファイル経由で書き出すことで
-    書き込みの原子性と Windows での安全な置換を提供します。
-
-    Args:
-        df: 保存するDataFrame
-        csv_file: 保存先のファイルパス。ディレクトリが存在しない場合は作成する
-
-    Returns:
-        tuple[bool, str]:
-            - bool: 保存が成功したかどうか
-            - str: 成功時は保存完了メッセージ、失敗時はエラーメッセージ
-
-    Note:
-        原子的な保存のため、一時ファイルに書き出してから目的のファイルに置換します。
-        ファイルシステムの制限やパーミッションの問題で失敗する可能性があります。
-        失敗時は一時ファイルを削除します。
-    """
+    """DataFrameをCSVとして保存し、成功状態とメッセージを返す。"""
     tmp_path = None
     dirpath = os.path.dirname(csv_file)
     try:
@@ -103,19 +61,7 @@ def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:
 
 
 def open_urls(urls: List[str]) -> List[str]:
-    """指定した URL リストを順に開く。
-
-    Args:
-        urls: 開くURLのリスト。
-
-    Note:
-        - 空のURLはスキップされる
-        - 各URLはデフォルトのWebブラウザで開かれる
-        - 開けなかったURLはリストとして返される
-
-    Returns:
-        list: 開けなかったURLのリスト
-    """
+    """URLを順に開き、開けなかったURLのリストを返す。"""
     failed: List[str] = []
     for url in urls:
         if url is None:

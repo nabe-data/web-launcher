@@ -10,15 +10,7 @@ from lib.streamlit_utils import (
 
 
 def create_link_button(row):
-    """リンク一覧の行データを受け取り、NAME/URL を使ってリンクボタンを作る。
-
-    Args:
-        row: 辞書型で NAME と URL のキーを含むことが期待される。
-
-    Note:
-        - URLが無いか空の場合は NAME のみをテキストとして表示
-        - エラーが発生した場合はエラーメッセージを表示
-    """
+    """NAME/URLを使ってリンクボタンを作成する。"""
     name = row.get("NAME")
     if name is None:
         name = "Unknown"

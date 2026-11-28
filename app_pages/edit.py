@@ -9,16 +9,7 @@ from lib.streamlit_utils import CSV_DATA_DIRECTORY, load_csv_files, save_datafra
 
 
 def handle_edit_mode() -> None:
-    """CSVファイル編集用のUIを表示する。
-
-    各CSVファイルに対して編集可能なデータエディタを表示し、保存ボタンを提供します。
-    NAME/URL列が存在しない場合は自動的に追加します。
-
-    Note:
-        - 保存成功時はトースト表示してページをリロード
-        - 保存失敗時はエラーメッセージを表示
-        - CSVファイルが無い場合は警告メッセージを表示
-    """
+    """CSVファイルの編集UIを表示する。"""
     csv_data = load_csv_files()
 
     if not csv_data:
@@ -57,17 +48,7 @@ def handle_edit_mode() -> None:
 
 
 def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
-    """新規CSVファイル作成用のUIを表示する。
-
-    Args:
-        container: UIを表示するStreamlitコンテナ。デフォルトはメイン領域
-
-    Note:
-        - 同名ファイルが存在する場合は作成せずにエラー表示
-        - 作成成功時はトースト表示してページをリロード
-        - 作成失敗時はエラーメッセージを表示
-        - 新規ファイルには NAME, URL 列が自動的に追加される
-    """
+    """新規CSVファイル作成用のUIを表示する。"""
     new_name = container.text_input("新規作成（例: new.csv）", key="create_new_name")
     if not container.button("作成", key="create_button"):
         return
@@ -91,16 +72,7 @@ def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
 
 
 def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
-    """CSVファイルアップロード用のUIを表示する。
-
-    Args:
-        container: UIを表示するStreamlitコンテナ。デフォルトはメイン領域
-
-    Note:
-        - .csv 拡張子のファイルのみを受け付ける
-        - アップロード成功時はトースト表示してページをリロード
-        - CSVの読み込みやファイル保存に失敗した場合はエラーメッセージを表示
-    """
+    """CSVファイルアップロード用のUIを表示する。"""
     uploaded = container.file_uploader(
         "アップロード", type=["csv"], key="sidebar_upload"
     )
