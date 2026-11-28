@@ -6,7 +6,12 @@ import polars as pl
 # tests/ から pytest を実行する際、sys.path にプロジェクトルートを追加します
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-from streamlit_utils import _try_read_csv, load_csv_files, open_urls, save_dataframe
+from lib.streamlit_utils import (
+    _try_read_csv,
+    load_csv_files,
+    open_urls,
+    save_dataframe,
+)
 
 
 def test_try_read_csv_utf8(tmp_path):

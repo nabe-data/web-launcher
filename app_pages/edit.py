@@ -5,9 +5,7 @@ import polars as pl
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from streamlit_utils import load_csv_files, save_dataframe
-
-st.set_page_config(page_title="編集", page_icon="✏️")
+from lib.streamlit_utils import load_csv_files, save_dataframe
 
 
 def handle_edit_mode(path: str) -> None:

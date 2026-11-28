@@ -5,7 +5,8 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import app
-from app import create_link_button
+from app_pages import link_list
+from app_pages.link_list import create_link_button
 
 
 def test_create_link_button_with_url(monkeypatch):
@@ -16,7 +17,7 @@ def test_create_link_button_with_url(monkeypatch):
         captured["url"] = url
         captured["use"] = width
 
-    monkeypatch.setattr(app.st, "link_button", fake_link_button)
+    monkeypatch.setattr(link_list.st, "link_button", fake_link_button)
     row = {"NAME": "N", "URL": "https://x"}
     create_link_button(row)
     assert captured["name"] == "N"
@@ -30,7 +31,7 @@ def test_create_link_button_no_url(monkeypatch):
     def fake_write(msg):
         wrote["msg"] = msg
 
-    monkeypatch.setattr(app.st, "write", fake_write)
+    monkeypatch.setattr(link_list.st, "write", fake_write)
     row = {"NAME": "N", "URL": ""}
     create_link_button(row)
     assert wrote["msg"] == "N"
@@ -42,7 +43,7 @@ def test_create_link_button_no_name(monkeypatch):
     def fake_write(msg):
         wrote["msg"] = msg
 
-    monkeypatch.setattr(app.st, "write", fake_write)
+    monkeypatch.setattr(link_list.st, "write", fake_write)
     row = {"URL": ""}  # NAME is missing
     create_link_button(row)
     assert wrote["msg"] == "Unknown"
@@ -57,45 +58,69 @@ def test_create_link_button_exception(monkeypatch):
     def fake_write(msg):
         wrote["msg"] = msg
 
-    monkeypatch.setattr(app.st, "link_button", fake_link_button)
-    monkeypatch.setattr(app.st, "write", fake_write)
+    monkeypatch.setattr(link_list.st, "link_button", fake_link_button)
+    monkeypatch.setattr(link_list.st, "write", fake_write)
     row = {"NAME": "N", "URL": "https://x"}
     create_link_button(row)
     assert "行の表示中にエラーが発生しました" in wrote["msg"]
 
 
 def test_main_no_files(monkeypatch):
-    import app
 
     # Mock load_csv_files to return empty lists
     def fake_load(path):
         return [], []
 
-    monkeypatch.setattr(app, "load_csv_files", fake_load)
-    monkeypatch.setattr(app.st, "set_page_config", lambda **kwargs: None)
-    monkeypatch.setattr(app.st, "warning", lambda msg: None)
+    monkeypatch.setattr(link_list, "load_csv_files", fake_load)
+    monkeypatch.setattr(link_list.st, "warning", lambda msg: None)
 
     # We just want to see if it runs without error when no files are found
-    app.main()
+    link_list.main()
 
 
 def test_main_with_files(monkeypatch):
     import polars as pl
 
-    import app
-
     def fake_load(path):
         return ["test.csv"], [pl.DataFrame({"NAME": ["n"], "URL": ["http://u"]})]
 
-    monkeypatch.setattr(app, "load_csv_files", fake_load)
+    monkeypatch.setattr(link_list, "load_csv_files", fake_load)
     monkeypatch.setattr(
-        app.st,
+        link_list.st,
         "sidebar",
         type("Mock", (), {"radio": lambda *args, **kwargs: "test.csv"}),
     )
-    monkeypatch.setattr(app.st, "header", lambda msg: None)
-    monkeypatch.setattr(app.st, "button", lambda *args, **kwargs: False)
+    monkeypatch.setattr(link_list.st, "header", lambda msg: None)
+    monkeypatch.setattr(link_list.st, "button", lambda *args, **kwargs: False)
     # mock create_link_button to avoid deeper streamlit calls
-    monkeypatch.setattr(app, "create_link_button", lambda row: None)
+    monkeypatch.setattr(link_list, "create_link_button", lambda row: None)
+
+    link_list.main()
+
+
+def test_main_registers_peer_pages_with_home_as_default(monkeypatch):
+    registered_pages = []
+    run_called = []
+
+    def fake_page(path, **kwargs):
+        page = {"path": path, **kwargs}
+        registered_pages.append(page)
+        return page
+
+    class FakeNavigation:
+        def run(self):
+            run_called.append(True)
+
+    monkeypatch.setattr(app.st, "set_page_config", lambda **kwargs: None)
+    monkeypatch.setattr(app.st, "Page", fake_page)
+    monkeypatch.setattr(app.st, "navigation", lambda pages: FakeNavigation())
 
     app.main()
+
+    assert [page["path"] for page in registered_pages] == [
+        "app_pages/link_list.py",
+        "app_pages/edit.py",
+    ]
+    assert registered_pages[0]["default"] is True
+    assert "default" not in registered_pages[1]
+    assert run_called

@@ -25,10 +25,10 @@ sys.modules["streamlit"] = mock_st
 sys.modules["streamlit.delta_generator"] = mock_delta_generator
 
 
-# pages/02_編集.py をインポート
+# app_pages/edit.py をインポート
 def import_edit_page():
     path = os.path.abspath(
-        os.path.join(os.path.dirname(__file__), "..", "pages", "02_編集.py")
+        os.path.join(os.path.dirname(__file__), "..", "app_pages", "edit.py")
     )
     spec = importlib.util.spec_from_file_location("edit_page", path)
     if spec is None or spec.loader is None:
