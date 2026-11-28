@@ -3,16 +3,10 @@ import sys
 
 import polars as pl
 
-# tests/ から pytest を実行する際、sys.path にプロジェクトルートを追加します
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
-import lib.streamlit_utils as streamlit_utils
-from lib.streamlit_utils import (
-    _try_read_csv,
-    load_csv_files,
-    open_urls,
-    save_dataframe,
-)
+import lib.csv_utils as csv_utils
+from lib.csv_utils import _try_read_csv, load_csv_files, save_dataframe
 
 
 def test_try_read_csv_utf8(tmp_path):
@@ -26,7 +20,6 @@ def test_try_read_csv_utf8(tmp_path):
 def test_try_read_csv_shiftjis(tmp_path, monkeypatch):
     p = tmp_path / "sjis.csv"
     p.write_bytes("名前,URL\nあい,https://example.com\n".encode("shift_jis"))
-    # tests/ から pytest を実行する際、プロジェクトルートをインポート可能にします
     monkeypatch.syspath_prepend(
         os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
     )
@@ -36,9 +29,7 @@ def test_try_read_csv_shiftjis(tmp_path, monkeypatch):
 
 
 def test_load_csv_files_nonexistent(tmp_path, monkeypatch):
-    monkeypatch.setattr(
-        streamlit_utils, "CSV_DATA_DIRECTORY", str(tmp_path / "noexist")
-    )
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path / "noexist"))
     assert load_csv_files() == {}
 
 
@@ -48,7 +39,7 @@ def test_load_csv_files_with_files(tmp_path, monkeypatch):
     f1.write_text("A,B\n1,2\n", encoding="utf-8")
     f2 = dirp / "bad.csv"
     f2.write_bytes(b"\xff\xff")
-    monkeypatch.setattr(streamlit_utils, "CSV_DATA_DIRECTORY", str(dirp))
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(dirp))
     csv_data = load_csv_files()
     assert list(csv_data) == ["1.csv", "bad.csv"]
     assert csv_data["1.csv"].height == 1
@@ -68,8 +59,6 @@ def test_save_dataframe(tmp_path):
 
 
 def test_save_dataframe_fail(tmp_path, monkeypatch):
-    import polars as pl
-
     df = pl.DataFrame({"a": [1]})
     out = tmp_path / "out.csv"
 
@@ -83,21 +72,13 @@ def test_save_dataframe_fail(tmp_path, monkeypatch):
 
 
 def test_save_dataframe_cleanup_fail(tmp_path, monkeypatch):
-    import polars as pl
-
     df = pl.DataFrame({"a": [1]})
     out = tmp_path / "out.csv"
 
-    # os.remove が失敗するケース（finally ブロックのテスト）
     def fake_remove(path):
         raise RuntimeError("remove fail")
 
     monkeypatch.setattr(os, "remove", fake_remove)
-    # 正常系でも os.remove は呼ばれる
-    # （tmp_path は os.replace で消えるはずだが、コード上は finally でチェックしている）
-    # 実際には os.replace が成功すると tmp_path は無くなるので
-    # os.path.exists(tmp_path) は False になる。
-    # なので、失敗させて tmp_path が残る状態にする必要がある。
 
     def fake_replace(src, dst):
         raise RuntimeError("replace fail")
@@ -106,21 +87,3 @@ def test_save_dataframe_cleanup_fail(tmp_path, monkeypatch):
 
     ok, msg = save_dataframe(df, str(out))
     assert ok is False
-    # finally ブロックで os.remove が呼ばれ、例外が発生するが、pass されるはず。
-    # これを確認するのは難しいが、カバレッジは通るはず。
-
-
-def test_open_urls(monkeypatch):
-    called = []
-
-    def fake_open(url):
-        if "bad" in url:
-            raise Exception("boom")
-        called.append(url)
-        return True
-
-    monkeypatch.setattr("webbrowser.open", fake_open)
-    urls = ["https://ok", "bad://url", "", None]
-    failed = open_urls(urls)
-    assert "bad://url" in failed
-    assert "https://ok" in called

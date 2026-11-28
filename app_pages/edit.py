@@ -5,7 +5,7 @@ import polars as pl
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from lib.streamlit_utils import CSV_DATA_DIRECTORY, load_csv_files, save_dataframe
+from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files, save_dataframe
 
 
 def handle_edit_mode() -> None:

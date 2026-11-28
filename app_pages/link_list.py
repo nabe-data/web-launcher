@@ -2,11 +2,8 @@ import os
 
 import streamlit as st
 
-from lib.streamlit_utils import (
-    CSV_DATA_DIRECTORY,
-    load_csv_files,
-    open_urls,
-)
+from lib.browser_utils import open_urls
+from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files
 
 
 def create_link_button(row):

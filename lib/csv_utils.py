@@ -1,7 +1,6 @@
 import os
 import tempfile
-import webbrowser
-from typing import List, Tuple
+from typing import Tuple
 
 import polars as pl
 from polars.exceptions import ComputeError
@@ -56,21 +55,4 @@ def save_dataframe(df: pl.DataFrame, csv_file: str) -> Tuple[bool, str]:
             try:
                 os.remove(tmp_path)
             except Exception:
-                # 削除に失敗しても進行を妨げない
                 pass
-
-
-def open_urls(urls: List[str]) -> List[str]:
-    """URLを順に開き、開けなかったURLのリストを返す。"""
-    failed: List[str] = []
-    for url in urls:
-        if url is None:
-            continue
-        url_str = str(url).strip()
-        if not url_str:
-            continue
-        try:
-            webbrowser.open(url_str)
-        except Exception:
-            failed.append(url_str)
-    return failed
