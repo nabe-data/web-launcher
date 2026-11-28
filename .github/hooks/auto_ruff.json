@@ -1,10 +1,12 @@
 {
+  "version": 1,
   "hooks": {
-    "PostToolUse": [
+    "postToolUse": [
       {
-        "matcher": "Edit|Write|MultiEdit",
+        "matcher": "edit|create|apply_patch",
         "type": "command",
-        "command": "uv run ruff check --fix .; uv run ruff format ."
+        "bash": "uv run ruff check --fix . && uv run ruff format .",
+        "powershell": "uv run ruff check --fix .; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; uv run ruff format ."
       }
     ]
   }
