@@ -55,7 +55,7 @@ def test_handle_create_mode_success(monkeypatch):
     # Mock os.path.exists
     monkeypatch.setattr(os.path, "exists", lambda p: False)
 
-    edit_page.handle_create_mode("dummy_path", container=mock_container)
+    edit_page.handle_create_mode(container=mock_container)
 
     assert edit_page.st.session_state["save_toast"] == "新しいCSVファイルを追加しました"
     assert edit_page.st.rerun.called
@@ -77,7 +77,7 @@ def test_handle_upload_mode_success(monkeypatch):
     monkeypatch.setattr(edit_page.st, "session_state", {})
     monkeypatch.setattr(edit_page.st, "rerun", MagicMock())
 
-    edit_page.handle_upload_mode("dummy_path", container=mock_container)
+    edit_page.handle_upload_mode(container=mock_container)
 
     assert (
         edit_page.st.session_state["save_toast"] == "CSVファイルをアップロードしました"
@@ -86,8 +86,8 @@ def test_handle_upload_mode_success(monkeypatch):
 
 
 def test_handle_edit_mode_save_success(monkeypatch):
-    def fake_load(path):
-        return ["test.csv"], [pl.DataFrame({"NAME": ["n"], "URL": ["u"]})]
+    def fake_load():
+        return {"test.csv": pl.DataFrame({"NAME": ["n"], "URL": ["u"]})}
 
     monkeypatch.setattr(edit_page, "load_csv_files", fake_load)
     monkeypatch.setattr(edit_page.st, "subheader", MagicMock())
@@ -99,7 +99,7 @@ def test_handle_edit_mode_save_success(monkeypatch):
     monkeypatch.setattr(edit_page.st, "session_state", {})
     monkeypatch.setattr(edit_page.st, "rerun", MagicMock())
 
-    edit_page.handle_edit_mode("dummy_path")
+    edit_page.handle_edit_mode()
     assert edit_page.st.session_state["save_toast"] == "Saved"
 
 
@@ -109,13 +109,13 @@ def test_handle_create_mode_errors(monkeypatch):
     # Empty name
     mock_container.text_input.return_value = ""
     mock_container.button.return_value = True
-    edit_page.handle_create_mode("dummy_path", container=mock_container)
+    edit_page.handle_create_mode(container=mock_container)
     assert mock_container.error.called
 
     # File exists
     mock_container.text_input.return_value = "exists.csv"
     monkeypatch.setattr(os.path, "exists", lambda p: True)
-    edit_page.handle_create_mode("dummy_path", container=mock_container)
+    edit_page.handle_create_mode(container=mock_container)
     assert mock_container.error.called
 
 

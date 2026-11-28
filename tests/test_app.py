@@ -67,9 +67,9 @@ def test_create_link_button_exception(monkeypatch):
 
 def test_main_no_files(monkeypatch):
 
-    # Mock load_csv_files to return empty lists
-    def fake_load(path):
-        return [], []
+    # Mock load_csv_files to return an empty mapping
+    def fake_load():
+        return {}
 
     monkeypatch.setattr(link_list, "load_csv_files", fake_load)
     monkeypatch.setattr(link_list.st, "warning", lambda msg: None)
@@ -81,8 +81,8 @@ def test_main_no_files(monkeypatch):
 def test_main_with_files(monkeypatch):
     import polars as pl
 
-    def fake_load(path):
-        return ["test.csv"], [pl.DataFrame({"NAME": ["n"], "URL": ["http://u"]})]
+    def fake_load():
+        return {"test.csv": pl.DataFrame({"NAME": ["n"], "URL": ["http://u"]})}
 
     monkeypatch.setattr(link_list, "load_csv_files", fake_load)
     monkeypatch.setattr(

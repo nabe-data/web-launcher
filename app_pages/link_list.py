@@ -2,19 +2,12 @@ import os
 
 import streamlit as st
 
-from lib.streamlit_utils import load_csv_files, open_urls
+from lib.browser_utils import open_urls
+from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files
 
 
 def create_link_button(row):
-    """リンク一覧の行データを受け取り、NAME/URL を使ってリンクボタンを作る。
-
-    Args:
-        row: 辞書型で NAME と URL のキーを含むことが期待される。
-
-    Note:
-        - URLが無いか空の場合は NAME のみをテキストとして表示
-        - エラーが発生した場合はエラーメッセージを表示
-    """
+    """NAME/URLを使ってリンクボタンを作成する。"""
     name = row.get("NAME")
     if name is None:
         name = "Unknown"
@@ -31,25 +24,23 @@ def create_link_button(row):
 
 
 def main():
-    path = os.path.join(os.getcwd(), "user_data")
     # user_data フォルダが無ければ作成しておく（編集/アップロード時に必要）
     try:
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(CSV_DATA_DIRECTORY, exist_ok=True)
     except OSError as e:
         st.warning(f"user_data ディレクトリの作成に失敗しました: {e}")
-    csv_files, dfs = load_csv_files(path)
+    csv_data = load_csv_files()
 
-    if not csv_files:
+    if not csv_data:
         st.warning(
             "CSVファイルが見つかりませんでした。編集ページで新規作成やアップロードが可能です。"
         )
         return
 
-    sidebar_options = [os.path.basename(p) for p in csv_files]
+    sidebar_options = list(csv_data)
     selected = st.sidebar.radio("表示するファイルを選択", sidebar_options)
 
-    idx = sidebar_options.index(selected)
-    df = dfs[idx]
+    df = csv_data[selected]
     st.header(selected)
 
     if "URL" not in df.columns:

@@ -5,33 +5,20 @@ import polars as pl
 import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
-from lib.streamlit_utils import load_csv_files, save_dataframe
+from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files, save_dataframe
 
 
-def handle_edit_mode(path: str) -> None:
-    """CSVファイル編集用のUIを表示する。
+def handle_edit_mode() -> None:
+    """CSVファイルの編集UIを表示する。"""
+    csv_data = load_csv_files()
 
-    各CSVファイルに対して編集可能なデータエディタを表示し、保存ボタンを提供します。
-    NAME/URL列が存在しない場合は自動的に追加します。
-
-    Args:
-        path: CSVファイルが格納されているディレクトリパス
-
-    Note:
-        - 保存成功時はトースト表示してページをリロード
-        - 保存失敗時はエラーメッセージを表示
-        - CSVファイルが無い場合は警告メッセージを表示
-    """
-    csv_files, dfs = load_csv_files(path)
-
-    if not csv_files:
+    if not csv_data:
         st.warning(
             "CSVファイルが見つかりませんでした。サイドバーから新規作成やアップロードが可能です。"
         )
 
-    for csv_file, df in zip(csv_files, dfs):
-        base = os.path.basename(csv_file)
-        st.subheader(base)
+    for csv_name, df in csv_data.items():
+        st.subheader(csv_name)
 
         if "NAME" not in df.columns:
             df = df.with_columns(pl.lit("").alias("NAME"))
@@ -44,12 +31,12 @@ def handle_edit_mode(path: str) -> None:
             df = df.with_columns(pl.lit("").alias("URL"))
 
         edit_df = st.data_editor(
-            df, num_rows="dynamic", width="stretch", key=f"editor_{base}"
+            df, num_rows="dynamic", width="stretch", key=f"editor_{csv_name}"
         )
 
-        if st.button("保存する", key=f"save_{base}"):
+        if st.button("保存する", key=f"save_{csv_name}"):
             # PyrightがPolarsとPandasを誤認するため、型チェックを抑制
-            success, msg = save_dataframe(edit_df, csv_file)  # type: ignore
+            success, msg = save_dataframe(edit_df, csv_name)  # type: ignore
             if success:
                 # 保存完了メッセージをセッションに入れてからリロードする
                 # （リロード後にトースト表示）
@@ -59,19 +46,8 @@ def handle_edit_mode(path: str) -> None:
                 st.error(msg)
 
 
-def handle_create_mode(path: str, container: Union[DeltaGenerator, Any] = st) -> None:
-    """新規CSVファイル作成用のUIを表示する。
-
-    Args:
-        path: CSVファイルを作成するディレクトリパス
-        container: UIを表示するStreamlitコンテナ。デフォルトはメイン領域
-
-    Note:
-        - 同名ファイルが存在する場合は作成せずにエラー表示
-        - 作成成功時はトースト表示してページをリロード
-        - 作成失敗時はエラーメッセージを表示
-        - 新規ファイルには NAME, URL 列が自動的に追加される
-    """
+def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
+    """新規CSVファイル作成用のUIを表示する。"""
     new_name = container.text_input("新規作成（例: new.csv）", key="create_new_name")
     if not container.button("作成", key="create_button"):
         return
@@ -80,13 +56,12 @@ def handle_create_mode(path: str, container: Union[DeltaGenerator, Any] = st) ->
         container.error("ファイル名を入力してください。")
         return
 
-    save_path = os.path.join(path, new_name)
-    if os.path.exists(save_path):
+    if os.path.exists(os.path.join(CSV_DATA_DIRECTORY, new_name)):
         container.error("同名ファイルが既に存在します。")
         return
 
     new_df = pl.DataFrame(schema={"NAME": pl.Utf8, "URL": pl.Utf8})
-    success, msg = save_dataframe(new_df, save_path)
+    success, msg = save_dataframe(new_df, new_name)
     if success:
         st.session_state["save_toast"] = "新しいCSVファイルを追加しました"
         st.rerun()
@@ -94,18 +69,8 @@ def handle_create_mode(path: str, container: Union[DeltaGenerator, Any] = st) ->
         container.error(msg)
 
 
-def handle_upload_mode(path: str, container: Union[DeltaGenerator, Any] = st) -> None:
-    """CSVファイルアップロード用のUIを表示する。
-
-    Args:
-        path: アップロードしたCSVファイルを保存するディレクトリパス
-        container: UIを表示するStreamlitコンテナ。デフォルトはメイン領域
-
-    Note:
-        - .csv 拡張子のファイルのみを受け付ける
-        - アップロード成功時はトースト表示してページをリロード
-        - CSVの読み込みやファイル保存に失敗した場合はエラーメッセージを表示
-    """
+def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
+    """CSVファイルアップロード用のUIを表示する。"""
     uploaded = container.file_uploader(
         "アップロード", type=["csv"], key="sidebar_upload"
     )
@@ -114,8 +79,7 @@ def handle_upload_mode(path: str, container: Union[DeltaGenerator, Any] = st) ->
 
     try:
         new_df = pl.read_csv(uploaded)
-        save_path = os.path.join(path, uploaded.name)
-        success, msg = save_dataframe(new_df, save_path)
+        success, msg = save_dataframe(new_df, uploaded.name)
         if success:
             st.session_state["save_toast"] = "CSVファイルをアップロードしました"
             st.rerun()
@@ -132,16 +96,14 @@ def main():
         st.toast(st.session_state["save_toast"])
         del st.session_state["save_toast"]
 
-    path = os.path.join(os.getcwd(), "user_data")
-
     # 編集画面をメインに表示
     st.subheader("CSVファイルを編集")
-    handle_edit_mode(path)
+    handle_edit_mode()
 
     # 新規作成/アップロードUIはサイドバーに表示
     st.sidebar.write("CSVファイルを追加")
-    handle_create_mode(path, container=st.sidebar)
-    handle_upload_mode(path, container=st.sidebar)
+    handle_create_mode(container=st.sidebar)
+    handle_upload_mode(container=st.sidebar)
 
 
 if __name__ == "__main__":
