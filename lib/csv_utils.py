@@ -1,9 +1,12 @@
+import logging
 import os
 import tempfile
 from typing import Tuple
 
 import polars as pl
 from polars.exceptions import ComputeError
+
+logger = logging.getLogger(__name__)
 
 CSV_DATA_DIRECTORY = os.path.join(os.getcwd(), "user_data")
 
@@ -50,6 +53,7 @@ def save_dataframe(df: pl.DataFrame, csv_name: str) -> Tuple[bool, str]:
         os.replace(tmp_path, csv_file)
         return True, f"{os.path.basename(csv_file)} を保存しました。"
     except Exception as e:
+        logger.exception("CSVファイルの保存に失敗しました: %s", csv_file)
         return False, f"保存に失敗しました: {e}"
     finally:
         if tmp_path and os.path.exists(tmp_path):

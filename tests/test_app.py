@@ -49,20 +49,24 @@ def test_create_link_button_no_name(monkeypatch):
     assert wrote["msg"] == "Unknown"
 
 
-def test_create_link_button_exception(monkeypatch):
-    wrote = {}
+def test_create_link_button_exception(monkeypatch, caplog):
+    warnings = []
 
     def fake_link_button(name, url, width="stretch"):
         raise RuntimeError("oops")
 
-    def fake_write(msg):
-        wrote["msg"] = msg
+    def fake_warning(msg):
+        warnings.append(msg)
 
     monkeypatch.setattr(link_list.st, "link_button", fake_link_button)
-    monkeypatch.setattr(link_list.st, "write", fake_write)
+    monkeypatch.setattr(link_list.st, "warning", fake_warning)
     row = {"NAME": "N", "URL": "https://x"}
     create_link_button(row)
-    assert "行の表示中にエラーが発生しました" in wrote["msg"]
+    assert warnings == [
+        "リンクを表示できませんでした。ページを再読み込みし、解決しない場合はCSVのURLを確認してください。"
+    ]
+    assert "リンクの表示に失敗しました" in caplog.text
+    assert "oops" in caplog.text
 
 
 def test_main_no_files(monkeypatch):

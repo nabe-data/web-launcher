@@ -59,7 +59,7 @@ def test_save_dataframe(tmp_path, monkeypatch):
     assert df2.height == 2
 
 
-def test_save_dataframe_fail(tmp_path, monkeypatch):
+def test_save_dataframe_fail(tmp_path, monkeypatch, caplog):
     df = pl.DataFrame({"a": [1]})
     monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path))
 
@@ -70,6 +70,8 @@ def test_save_dataframe_fail(tmp_path, monkeypatch):
     ok, msg = save_dataframe(df, "out.csv")
     assert ok is False
     assert "保存に失敗しました" in msg
+    assert "CSVファイルの保存に失敗しました" in caplog.text
+    assert "write fail" in caplog.text
 
 
 def test_save_dataframe_cleanup_fail(tmp_path, monkeypatch):
