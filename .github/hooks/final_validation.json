@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "hooks": {
+    "agentStop": [
+      {
+        "type": "command",
+        "cwd": ".",
+        "timeoutSec": 600,
+        "bash": "uv run python .github/hooks/final_validation.py",
+        "powershell": "uv run python .github\\hooks\\final_validation.py"
+      }
+    ]
+  }
+}
