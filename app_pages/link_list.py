@@ -1,9 +1,12 @@
+import logging
 import os
 
 import streamlit as st
 
 from lib.browser_utils import open_urls
 from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files
+
+logger = logging.getLogger(__name__)
 
 
 def create_link_button(row):
@@ -19,16 +22,22 @@ def create_link_button(row):
 
     try:
         st.link_button(name, url, width="stretch")
-    except Exception as e:
-        st.write(f"行の表示中にエラーが発生しました: {e}")
+    except Exception:
+        logger.exception("リンクの表示に失敗しました")
+        st.warning(
+            "リンクを表示できませんでした。ページを再読み込みし、解決しない場合はCSVのURLを確認してください。"
+        )
 
 
 def main():
     # user_data フォルダが無ければ作成しておく（編集/アップロード時に必要）
     try:
         os.makedirs(CSV_DATA_DIRECTORY, exist_ok=True)
-    except OSError as e:
-        st.warning(f"user_data ディレクトリの作成に失敗しました: {e}")
+    except OSError:
+        logger.exception("user_data ディレクトリの作成に失敗しました")
+        st.warning(
+            "データフォルダーを準備できませんでした。フォルダーへの書き込み権限を確認してから再読み込みしてください。"
+        )
     csv_data = load_csv_files()
 
     if not csv_data:

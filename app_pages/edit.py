@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import Any, Union
 
@@ -6,6 +7,14 @@ import streamlit as st
 from streamlit.delta_generator import DeltaGenerator
 
 from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files, save_dataframe
+
+logger = logging.getLogger(__name__)
+
+
+def _show_save_error(container: Union[DeltaGenerator, Any]) -> None:
+    container.error(
+        "保存できませんでした。ファイル名と保存先への書き込み権限を確認してください。"
+    )
 
 
 def handle_edit_mode() -> None:
@@ -43,7 +52,7 @@ def handle_edit_mode() -> None:
                 st.session_state["save_toast"] = msg
                 st.rerun()
             else:
-                st.error(msg)
+                _show_save_error(st)
 
 
 def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
@@ -66,7 +75,7 @@ def handle_create_mode(container: Union[DeltaGenerator, Any] = st) -> None:
         st.session_state["save_toast"] = "新しいCSVファイルを追加しました"
         st.rerun()
     else:
-        container.error(msg)
+        _show_save_error(container)
 
 
 def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
@@ -84,9 +93,12 @@ def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
             st.session_state["save_toast"] = "CSVファイルをアップロードしました"
             st.rerun()
         else:
-            container.error(msg)
-    except Exception as e:
-        container.error(f"アップロード中にエラーが発生しました: {e}")
+            _show_save_error(container)
+    except Exception:
+        logger.exception("CSVのアップロード中にエラーが発生しました")
+        container.error(
+            "CSVを読み込めませんでした。CSV形式や文字コードを確認して、再度アップロードしてください。"
+        )
 
 
 def main():

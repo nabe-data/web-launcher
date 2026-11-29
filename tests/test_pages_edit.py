@@ -103,6 +103,32 @@ def test_handle_edit_mode_save_success(monkeypatch):
     assert edit_page.st.session_state["save_toast"] == "Saved"
 
 
+def test_handle_edit_mode_save_error_is_guided(monkeypatch):
+    monkeypatch.setattr(
+        edit_page,
+        "load_csv_files",
+        lambda: {"test.csv": pl.DataFrame({"NAME": ["n"], "URL": ["u"]})},
+    )
+    monkeypatch.setattr(edit_page.st, "subheader", lambda *args: None, raising=False)
+    monkeypatch.setattr(
+        edit_page.st, "data_editor", lambda df, **kwargs: df, raising=False
+    )
+    monkeypatch.setattr(
+        edit_page.st, "button", lambda *args, **kwargs: True, raising=False
+    )
+    monkeypatch.setattr(
+        edit_page, "save_dataframe", lambda df, path: (False, "write failed: details")
+    )
+    errors = []
+    monkeypatch.setattr(edit_page.st, "error", errors.append, raising=False)
+
+    edit_page.handle_edit_mode()
+
+    assert errors == [
+        "保存できませんでした。ファイル名と保存先への書き込み権限を確認してください。"
+    ]
+
+
 def test_handle_create_mode_errors(monkeypatch):
     mock_container = MagicMock()
 
