@@ -1,10 +1,9 @@
 import logging
-import os
 
 import streamlit as st
 
 from lib.browser_utils import open_urls
-from lib.csv_utils import CSV_DATA_DIRECTORY, load_csv_files
+from lib.csv_utils import load_csv_files
 
 logger = logging.getLogger(__name__)
 
@@ -30,14 +29,6 @@ def create_link_button(row):
 
 
 def main():
-    # user_data フォルダが無ければ作成しておく（編集/アップロード時に必要）
-    try:
-        os.makedirs(CSV_DATA_DIRECTORY, exist_ok=True)
-    except OSError:
-        logger.exception("user_data ディレクトリの作成に失敗しました")
-        st.warning(
-            "データフォルダーを準備できませんでした。フォルダーへの書き込み権限を確認してから再読み込みしてください。"
-        )
     csv_data = load_csv_files()
 
     if not csv_data:
