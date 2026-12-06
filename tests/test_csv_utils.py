@@ -48,11 +48,12 @@ def test_load_csv_files_with_files(tmp_path, monkeypatch):
 
 def test_save_dataframe(tmp_path, monkeypatch):
     df = pl.DataFrame({"a": [1, 2]})
-    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(tmp_path))
+    data_directory = tmp_path / "user_data"
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(data_directory))
     ok, msg = save_dataframe(df, "out.csv")
     assert ok is True
     assert isinstance(msg, str) and msg
-    out = tmp_path / "out.csv"
+    out = data_directory / "out.csv"
     assert out.exists()
     df2 = pl.read_csv(str(out))
     assert list(df2.columns) == ["a"]

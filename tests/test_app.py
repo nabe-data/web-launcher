@@ -5,6 +5,7 @@ import sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 import app
+import lib.csv_utils as csv_utils
 from app_pages import link_list
 from app_pages.link_list import create_link_button
 
@@ -80,6 +81,16 @@ def test_main_no_files(monkeypatch):
 
     # We just want to see if it runs without error when no files are found
     link_list.main()
+
+
+def test_main_does_not_create_user_data_directory(tmp_path, monkeypatch):
+    data_directory = tmp_path / "user_data"
+    monkeypatch.setattr(csv_utils, "CSV_DATA_DIRECTORY", str(data_directory))
+    monkeypatch.setattr(link_list.st, "warning", lambda msg: None)
+
+    link_list.main()
+
+    assert not data_directory.exists()
 
 
 def test_main_with_files(monkeypatch):
