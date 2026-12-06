@@ -83,13 +83,14 @@ def handle_upload_mode(container: Union[DeltaGenerator, Any] = st) -> None:
     uploaded = container.file_uploader(
         "アップロード", type=["csv"], key="sidebar_upload"
     )
-    if uploaded is None:
+    if uploaded is None or uploaded.file_id == st.session_state.get("uploaded_file_id"):
         return
 
     try:
         new_df = pl.read_csv(uploaded)
         success, msg = save_dataframe(new_df, uploaded.name)
         if success:
+            st.session_state["uploaded_file_id"] = uploaded.file_id
             st.session_state["save_toast"] = "CSVファイルをアップロードしました"
             st.rerun()
         else:
